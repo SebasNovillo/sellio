@@ -33,6 +33,26 @@ After separate Dashboard approval and dependency verification, the target is Dat
 
 ## Isolated PostgreSQL test plan: provision only after approval
 
+### Part B.2.1 opt-in local runner
+
+The owner authorized disposable local testing on 2026-11-29, without authorizing any Supabase connection or change. The repository runner uses an independently initialized native PostgreSQL 17 cluster when Docker is unavailable. It never targets an existing installation's data directory or reads runtime/migration environment files. No system software is installed.
+
+From the repository root, with PostgreSQL 17 binaries already installed:
+
+```powershell
+pnpm --filter @sellio/api test:security:isolated --run-isolated-security '--postgres-bin=C:\Program Files\PostgreSQL\17\bin'
+```
+
+The command generates Prisma Client offline, compiles tests and requires an explicit opt-in plus binary directory. It allocates a free loopback port, initializes a fresh UTF8/SCRAM cluster under the ignored API .security-snapshots directory and uses independent random owner/runtime passwords. A collision fails startup; it never attaches to another server. Queries verify the generated cluster marker, database, role, loopback address and port; owner connections also verify the exact data directory. Migration deployment uses Prisma 7.10.1 with a generated isolated config and an allowlisted child environment. It never invokes the real Prisma config or real credential cutover.
+
+Local test transport is unencrypted loopback on this disposable cluster, not a verification of hosted TLS or pooler behavior. No Supabase URL or TLS setting is edited. The test machine's OS identity can read the private test directory; local file separation is not protection against that identity.
+
+The runner captures baseline/secured metadata privately, simulates residual API grants and creator defaults, runs all four prepared security scripts and tests actual ACL/RLS behavior using valid synthetic fixtures and authenticated role connections. It covers every application column, expected permission SQLSTATEs, native Prisma operations, future defaults, transactional failure and secure ACL recovery. It emits a sanitized JSON result; raw errors, SQL passwords and child-process connection output are suppressed.
+
+On normal success or test failure, clients close, pg_ctl stops only the explicitly owned data directory, and removal requires the matching owner marker and resolved workspace path. Test credentials, configs, snapshots and data are deleted together. On cleanup failure, stop and inspect only the reported owned test directory; verify its marker/data directory and stopped server before removal. Never stop a PostgreSQL service, remove a shared installation directory or clean unrelated clusters. An interrupted host/process can require this manual recovery.
+
+The existing offline suite remains separate and never starts this runner. Re-running integration tests creates a fresh cluster. No successful local result authorizes Part B.2.2 live preflight, security changes, Data API settings or credential cutover.
+
 Use a disposable, independently identified PostgreSQL 17 instance/database with no shared production/dev storage or credentials. The guarded SQL expects a database named postgres; use an isolated instance with that database name rather than weakening target guards or pointing tests at sellio-dev.
 
 The approved test bootstrap must create only local stand-in API roles needed by the scripts: anon, authenticated, service_role (including its intentional bypass flag), and authenticator. These stand-ins do not reproduce every managed Supabase behavior. Apply the unchanged initial migration through pinned Prisma deploy, capture state, then run the prepared role/access SQL. No fixtures are inserted into sellio-dev.

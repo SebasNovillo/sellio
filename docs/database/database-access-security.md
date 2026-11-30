@@ -4,6 +4,8 @@ Date: 2026-11-25. **Part B.1: prepared only; not applied or live-tested.**
 
 The owner approved the Part A access design for preparation. This document records repository artifacts, not permission to execute SQL, provision a test database, change credentials or perform a runtime cutover. The applied initial migration and Prisma schema remain unchanged. The last live audit is historical evidence; B.1 makes no Supabase connections.
 
+**Part B.2.1 update, 2026-11-29:** the owner separately authorized disposable local testing. The unchanged security SQL and initial migration passed on an independently initialized PostgreSQL 17.4 cluster: 1,763 counted operation/fixture checks, all 22 tables and all 205 columns, without any Supabase connection or real credential change. See the [isolated verification record](isolated-security-verification.md) for actual behavior, recovery, hosted differences and remaining approval gates. Status: READY FOR LIVE SECURITY REVIEW. This does not activate hosted grants, RLS or credential separation.
+
 ## Approved design
 
 - `sellio_runtime`: non-owner, NOLOGIN initially, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, NOBYPASSRLS. No memberships and no API-facing role may assume it. Password provisioning/login activation are separate B.2 steps.

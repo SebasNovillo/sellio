@@ -10,6 +10,7 @@ The approved architecture includes **22 entities**, with CheckoutAttempt separat
 - [Accepted CheckoutAttempt entity decision](../decisions/ADR-010-checkout-attempt.md)
 - [Database access hardening implementation record (prepared only)](database-access-security.md)
 - [Security deployment, isolated testing and rollback runbook](database-access-runbook.md)
+- [Part B.2.1 isolated PostgreSQL security verification](isolated-security-verification.md)
 - [Accepted runtime access design](../decisions/ADR-011-database-access.md)
 
 PostgreSQL and Prisma 7.10.1 are the persistence stack. Schema validation, client generation, type checks and builds require no database. The API requires DATABASE_URL to configure its lazy client, but does not connect until a query is requested.

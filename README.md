@@ -74,6 +74,7 @@ Run commands from the repository root:
 | `pnpm --filter @sellio/api db:validate` | Validate the 22-model Prisma schema without connecting |
 | `pnpm --filter @sellio/api db:generate` | Generate the API's local Prisma Client |
 | `pnpm --filter @sellio/api test:database` | Compile and run offline infrastructure tests; TCP is prohibited |
+| `pnpm --filter @sellio/api test:security:isolated --run-isolated-security --postgres-bin=<path>` | Explicitly provision/test/remove an independent local PostgreSQL 17 cluster; see the [runbook](docs/database/database-access-runbook.md) |
 | `pnpm --filter @sellio/storefront start` | Serve the built storefront |
 | `pnpm --filter @sellio/admin start` | Serve the built admin |
 | `pnpm --filter @sellio/api start` | Serve the built API |

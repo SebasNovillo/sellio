@@ -1,10 +1,16 @@
 # Database access security implementation record
 
-Date: 2026-11-25. **Part B.1: prepared only; not applied or live-tested.**
+Date: 2026-11-25 (original B.1 record). **Current deployment, 2026-11-30: initial access controls applied in sellio-dev; role remains NOLOGIN.**
+
+**Part B.2.3:** the explicitly approved scripts created sellio_runtime and installed the 22-table privilege matrix and 66 RLS policies. Verifier 03 and non-mutating integrity checks passed. Status: READY FOR RUNTIME CREDENTIAL PROVISIONING. No password, LOGIN activation, private-file change or runtime cutover occurred. See the [live implementation record](live-security-implementation.md) for execution hashes, snapshots, the resolved metadata-ordering warning and remaining risks. The B.1/B.2.1/B.2.2 entries below retain their historical scope.
 
 The owner approved the Part A access design for preparation. This document records repository artifacts, not permission to execute SQL, provision a test database, change credentials or perform a runtime cutover. The applied initial migration and Prisma schema remain unchanged. The last live audit is historical evidence; B.1 makes no Supabase connections.
 
 **Part B.2.1 update, 2026-11-29:** the owner separately authorized disposable local testing. The unchanged security SQL and initial migration passed on an independently initialized PostgreSQL 17.4 cluster: 1,763 counted operation/fixture checks, all 22 tables and all 205 columns, without any Supabase connection or real credential change. See the [isolated verification record](isolated-security-verification.md) for actual behavior, recovery, hosted differences and remaining approval gates. Status: READY FOR LIVE SECURITY REVIEW. This does not activate hosted grants, RLS or credential separation.
+
+**Part B.2.2 initial review, 2026-11-30:** separately authorized hosted read-only review verified both TLS hops, unchanged schema/history, empty application tables, hosted memberships and existing residual grants. The assistant made no security SQL, credential or infrastructure change. Initial status was MANUAL VERIFICATION REQUIRED.
+
+**Part B.2.2 closure, 2026-11-30:** the owner confirmed project/Dashboard settings, saved Data API disablement and confirmed no external PostgREST/GraphQL dependencies. Repository inspection found no actual Data API consumer. Independently repeated Prisma runtime/CLI and TLS checks passed; application schema/history and empty-table counts matched the prior snapshot. An unauthenticated HTTP 401 probe was inconclusive and is not proof of disablement; the saved Dashboard state is owner-attested. Status: READY FOR LIVE SECURITY IMPLEMENTATION. See the [closure evidence](live-security-review.md#manual-verification-closure). Existing privileged runtime/residual grants and deferred risks remain; no hardening was applied. Role creation, grants/RLS and credential cutover still require B.2.3 approval.
 
 ## Approved design
 
@@ -92,7 +98,7 @@ Separate files under the same OS identity are a local convenience, not a securit
 - PUBLIC TEMPORARY is unchanged; no persistent application DDL is granted, but temporary tables remain possible through inherited database rights.
 - Global PUBLIC EXECUTE defaults are unchanged. Existing callable functions, especially SECURITY DEFINER functions, may provide indirect access outside table ACL/RLS checks and require an execution/search-path audit before exposing data. Every future application function must explicitly revoke unnecessary PUBLIC/API execution within its creation transaction; a schema-local default revoke cannot cancel the global default. No function privileges are changed in B.1.
 - postgres remains a privileged owner/migrator. Ownership transfers and a new migration-owner role are deferred.
-- Dashboard Data API settings remain owner-verified work. Disabling the Data API is approved in principle, not executed here. Auth/Storage dependency checks and their own API/bucket policies remain separate.
+- Data API is disabled according to the owner's B.2.2 Dashboard confirmation; the earlier unauthenticated HTTP 401 was inconclusive. The assistant did not change Dashboard settings. Future Auth/Storage dependencies and their API/bucket policies remain separate work.
 - Staff-role assignment, privacy/retention cleanup, corrections and production access remain separately approved workflows. No generalized SECURITY DEFINER escape hatch is added.
 
 ## Validation status

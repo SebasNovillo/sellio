@@ -1,8 +1,10 @@
 # ADR-011: Backend database access hardening
 
 - Date: 2026-11-25
-- Status: Accepted design; repository preparation only, not applied to sellio-dev
+- Status: Accepted design; initial NOLOGIN role/access controls applied to sellio-dev on 2026-11-30; credential provisioning/cutover pending separate approval
 - Scope: Part A approvals and Part B.1 preparation
+
+Implementation status: [Part B.2.3](../database/live-security-implementation.md) applied the approved grants/revocations and 66 policies without changing this design. The runtime role remains NOLOGIN; NestJS still uses its existing postgres credentials. No password, runtime secret or CLI-loader cutover was performed.
 
 ## Context
 

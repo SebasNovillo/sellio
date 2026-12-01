@@ -2,9 +2,13 @@
 
 Date: 2026-11-25. **B.1 preparation only. No database or Dashboard execution is authorized by this document.**
 
+**Current state, 2026-11-30:** B.2.3 was separately authorized and applied successfully. [Execution evidence](live-security-implementation.md) records the restricted NOLOGIN role, approved grants/revocations and 66 policies. Status: READY FOR RUNTIME CREDENTIAL PROVISIONING. Scripts 01/02 are one-time operations and must not be replayed against this applied state. Passwords, LOGIN, private-file changes, default CLI-loader activation and runtime cutover remain separately gated. This runbook itself grants no execution authority.
+
 ## B.2 approval gates
 
-Obtain separate owner approval identifying sellio-dev, the exact reviewed SQL revision, the isolated test environment, maintenance window, secret-isolation method and runtime cutover. New approval is also required for the Dashboard change. Deferred TEMPORARY/global EXECUTE/ownership/staff/retention changes must not be added to this operation.
+Part B.2.2's [manual verification closure](live-security-review.md#manual-verification-closure), dated 2026-11-30, is READY FOR LIVE SECURITY IMPLEMENTATION. The owner confirmed the project/settings, saved Data API disablement and confirmed no external consumers; repository dependency review and post-change Prisma/TLS/schema checks passed. The unauthenticated HTTP 401 probe is inconclusive, so Dashboard deactivation remains owner-attested. Obtain explicit B.2.3 execution approval; neither local tests nor live read-only review authorize mutation. Existing snapshots are evidence, not a substitute for fresh implementation preflight/capture.
+
+Obtain separate owner approval identifying sellio-dev, the exact reviewed SQL revision and isolated-test evidence, maintenance window, secret-isolation method and runtime cutover. No automatic isolated reprovisioning is required. The owner already disabled Data API; any further Dashboard change needs separate approval. Deferred TEMPORARY/global EXECUTE/ownership/staff/retention changes must not be added to this operation.
 
 The files under [prisma/security](../../apps/api/prisma/security/README.md) are not Prisma migrations and have no automatic runner. Do not use migrate dev/reset, db push, generate a replacement initial migration or replay the applied initial migration to apply security changes. Capture an operational change record without falsifying Prisma migration history.
 
@@ -29,7 +33,7 @@ Record non-secret evidence for the intended project:
 - Confirm planned Storage calls use the Storage API with separately reviewed bucket/storage.objects policies or authorized server operations. They do not justify commerce-table CRUD grants. Do not modify storage schema grants/policies here.
 - Verify admin/frontends use NestJS for business operations. If any existing consumer requires Data API business access, stop for an explicit architecture/dependency decision rather than restoring blanket grants.
 
-After separate Dashboard approval and dependency verification, the target is Data API disabled. If a future feature needs a data endpoint, approve a restricted exposed surface separately; do not move the existing 22 tables or add a speculative API schema in this task. Validate Auth/Storage behavior when those integrations exist. No live feature dependency is certified by B.1.
+The owner confirmed Data API is now disabled and no external client depends on its business-data endpoints. Do not toggle it again during B.2.3. If a future feature needs a data endpoint, approve a restricted exposed surface separately; do not move the existing 22 tables or add a speculative API schema in this task. Reopen dependency review for new consumers or changed settings. Validate Auth/Storage behavior when those integrations exist; current repository placeholders are not implemented dependencies.
 
 ## Isolated PostgreSQL test plan: provision only after approval
 
@@ -79,6 +83,10 @@ The approved test bootstrap must create only local stand-in API roles needed by 
 Actual shared-pooler authentication, managed-service compatibility and upstream certificate policy cannot be certified by the disposable local instance. They require separately authorized B.2 checks against the configured project. No permission test is performed by running DML with the current privileged postgres identity and assuming it represents runtime access.
 
 ## Approved B.2 sequence after isolated tests pass
+
+For sellio-dev, role creation, access SQL and exact postconditions (steps 1–4) are now complete; the subsequent credential/cutover steps have not been authorized by B.2.3. Start a newly approved credential task with fresh read-only verification/snapshots, not a replay of 01 or 02. Preserve the automatic postgres-to-runtime ADMIN relationship with INHERIT=false/SET=false; the runtime has no outgoing memberships. Do not add memberships to make authentication work.
+
+The manual checks in the review record are closed by the owner's confirmation and focused technical verification; explicit B.2.3 approval and fresh preflight remain mandatory. postgres is a hosted non-superuser owner/CREATEROLE identity, unlike the local bootstrap superuser; actual role creation and custom-role pooler authentication remain staged verification requirements. Script timeouts are per lock/statement, not an overall transaction deadline. Review strong relation locks, a maintenance window and a bounded operator/client deadline before executing; do not broaden permissions or alter managed roles after an unexpected failure. Metadata also confirms managed admin/read-all access will remain outside the runtime boundary.
 
 1. Repeat fresh target/TLS/access preflight and snapshot capture; confirm exact owner-approved file checksums.
 2. Execute only reviewed `01-create-runtime-role.sql` through the controlled owner connection. It creates NOLOGIN without password or memberships. PostgreSQL may record the creator's administrative relationship to the new role; this does not authorize a membership from runtime to postgres.

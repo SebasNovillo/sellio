@@ -8,11 +8,15 @@ The approved architecture includes **22 entities**, with CheckoutAttempt separat
 - [Initial migration application, verified inventory and remaining security work](initial-migration-verification.md)
 - [Part A foundation, environment, offline checks and custom migration SQL](PRISMA_FOUNDATION.md)
 - [Accepted CheckoutAttempt entity decision](../decisions/ADR-010-checkout-attempt.md)
-- [Database access hardening implementation record (prepared only)](database-access-security.md)
+- [Database access hardening decisions and implementation status](database-access-security.md)
 - [Security deployment, isolated testing and rollback runbook](database-access-runbook.md)
 - [Part B.2.1 isolated PostgreSQL security verification](isolated-security-verification.md)
+- [Part B.2.2 hosted review and completed manual verification](live-security-review.md)
+- [Part B.2.3 applied live security controls and credential approval gate](live-security-implementation.md)
 - [Accepted runtime access design](../decisions/ADR-011-database-access.md)
 
 PostgreSQL and Prisma 7.10.1 are the persistence stack. Schema validation, client generation, type checks and builds require no database. The API requires DATABASE_URL to configure its lazy client, but does not connect until a query is requested.
+
+Part B.2.3 is READY FOR RUNTIME CREDENTIAL PROVISIONING: the restricted role, approved grants/revocations and 66 RLS policies are applied and verified. The role remains NOLOGIN; passwords, secret separation and runtime cutover require separate explicit approval. The existing API still uses postgres. Data API disablement/no external consumers remain owner-confirmed; the earlier HTTP 401 was inconclusive. Supabase Auth and Storage remain planned integrations through their own APIs.
 
 `apps/api/.env.example` documents runtime DATABASE_URL; `.env.migrations.example` documents the prepared isolated CLI DIRECT_URL configuration. Runtime configuration filters migration keys without changing existing local files. The default CLI loader remains a legacy compatibility path until the separately approved B.2 cutover. See [Supabase connections](SUPABASE_CONNECTIONS.md) and the security runbook for the transaction/session pooler split and approval boundaries. Seed data, business services and database-backed tests are deferred.

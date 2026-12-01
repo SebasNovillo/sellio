@@ -2,6 +2,8 @@
 
 Status: strict TLS on both observed connection hops was verified after the owner enabled SSL enforcement. Following separate authorization, the unchanged initial migration was applied and verified in sellio-dev on 2026-11-23; see the [deployment record](initial-migration-verification.md). Further database modifications require separate approval.
 
+Update, 2026-11-30: separately approved [B.2.3 access controls](live-security-implementation.md) are applied and verified, including sellio_runtime as NOLOGIN and 66 policies. Both configured URLs still use postgres until a separately approved credential task. No saved connection string, CA setting, private env file or default CLI loader changed. Historical connection checks below retain their original scope; role/grant/RLS statements describing those earlier checks are not the current deployment status.
+
 ## Connection routing
 
 | Variable | Copy from Supabase Dashboard > Connect | Consumer |

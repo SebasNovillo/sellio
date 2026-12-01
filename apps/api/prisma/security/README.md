@@ -1,6 +1,6 @@
 # Database access preparation
 
-**Prepared, not executed.** These files are operational security SQL, outside Prisma's migrations directory. There is no apply script, install hook or CI database execution. Part B.2 requires separate owner approval, isolated PostgreSQL testing and fresh live preflight/snapshots.
+**Applied to sellio-dev on 2026-11-30 under explicit B.2.3 approval, with sellio_runtime remaining NOLOGIN.** See the [execution record](../../../../docs/database/live-security-implementation.md). Password provisioning, LOGIN and credential cutover remain separately gated. These files are operational security SQL outside Prisma's migrations directory; there is no automatic apply script, install hook or CI database execution. Do not replay the one-time mutation scripts against the applied state. The SQL files and access manifest remain unchanged from isolated testing and review.
 
 | File | Purpose |
 | --- | --- |

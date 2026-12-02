@@ -12,6 +12,8 @@ The prepared prisma.migrations.config.ts reads only DIRECT_URL from shell > .env
 
 ## Private password provisioning: proposed owner procedure
 
+**B.2.4.2A execution update, 2026-12-01:** fresh hosted preflight passed. The [owner-private procedure](runtime-password-provisioning.md#exact-owner-private-windows-procedure) adds officially documented transaction-local logging/statistics guards before secret entry; their permissions/effective values and rollback restoration were tested read-only under separate owner approval. Use that guarded procedure for password assignment, which remains pending owner action. The original preparation-only scope below is historical; LOGIN and cutover remain separately gated.
+
 Execute only after approval for password provisioning and its read-only preflight. LOGIN is a separate approval gate.
 
 1. Use a trusted owner-controlled password manager with documented cryptographically secure generation. Generate a new independent secret locally, preferably **32 random bytes encoded as 64 hexadecimal characters (256 bits)**. This is a specification, not a generated credential. Keep it in the approved password manager/secret store; never ask the assistant to print it or paste it into chat, SQL Editor history, command arguments, source, fixtures or terminal output. Configure clipboard expiry/history and suppress session recording before entry.

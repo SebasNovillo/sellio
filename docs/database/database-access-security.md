@@ -14,6 +14,8 @@ The owner approved the Part A access design for preparation. This document recor
 
 ## Approved design
 
+**B.2.4.2A update, 2026-12-01:** [fresh hosted password preflight](runtime-password-provisioning.md) confirms the approved NOLOGIN role, grants/RLS, unchanged application schema/history and 22 empty application tables. Both owner connections retain strict TLS on both sampled hops. SCRAM and owner password-administration authority are verified. A separately approved secret-free logging-guard transaction passed and rolled back without persistent changes. Password assignment remains owner-performed and unconfirmed; post-provisioning verification is pending. No active runtime/CLI configuration changed.
+
 - `sellio_runtime`: non-owner, NOLOGIN initially, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, NOBYPASSRLS. No memberships and no API-facing role may assume it. Password provisioning/login activation are separate B.2 steps.
 - Existing postgres remains the controlled V1 migration/maintenance identity. Database, schema, table and enum ownership are preserved. No owner-group or managed-role changes are prepared.
 - NestJS is the exclusive business-data layer. PostgreSQL roles are service identities, not CUSTOMER/MANAGER/ADMIN application roles.

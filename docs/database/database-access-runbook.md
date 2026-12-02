@@ -6,6 +6,8 @@ Date: 2026-11-25. **B.1 preparation only. No database or Dashboard execution is 
 
 ## B.2 approval gates
 
+**B.2.4.2A, 2026-12-01:** fresh hosted preflight passed; the owner separately approved and the assistant verified secret-free READ ONLY transaction-local logging guards and automatic rollback restoration. Follow the [exact owner-private password procedure](runtime-password-provisioning.md#exact-owner-private-windows-procedure), including guards before hidden password entry. Status: MANUAL PASSWORD PROVISIONING REQUIRED. Assignment/post-verification are pending; no LOGIN, runtime authentication, credential-file change or CLI-loader activation is included.
+
 Part B.2.2's [manual verification closure](live-security-review.md#manual-verification-closure), dated 2026-11-30, is READY FOR LIVE SECURITY IMPLEMENTATION. The owner confirmed the project/settings, saved Data API disablement and confirmed no external consumers; repository dependency review and post-change Prisma/TLS/schema checks passed. The unauthenticated HTTP 401 probe is inconclusive, so Dashboard deactivation remains owner-attested. Obtain explicit B.2.3 execution approval; neither local tests nor live read-only review authorize mutation. Existing snapshots are evidence, not a substitute for fresh implementation preflight/capture.
 
 Obtain separate owner approval identifying sellio-dev, the exact reviewed SQL revision and isolated-test evidence, maintenance window, secret-isolation method and runtime cutover. No automatic isolated reprovisioning is required. The owner already disabled Data API; any further Dashboard change needs separate approval. Deferred TEMPORARY/global EXECUTE/ownership/staff/retention changes must not be added to this operation.

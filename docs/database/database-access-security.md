@@ -95,6 +95,8 @@ Separate files under the same OS identity are a local convenience, not a securit
 
 ## Deferred risks
 
+The [Part B.2.4.1 provisioning plan](runtime-credential-provisioning-plan.md), prepared on 2026-12-01, records the next proposed private credential procedure, pooler compatibility limits, future loader/file changes and fail-closed recovery. This is documentation only: the B.2.3 recorded NOLOGIN state and current privileged runtime configuration have not been changed or rechecked live. The prepared migration loader remains inactive. Future role authentication, strict TLS and effective permissions require separately approved live checks; offline tests cannot establish those facts.
+
 - PUBLIC TEMPORARY is unchanged; no persistent application DDL is granted, but temporary tables remain possible through inherited database rights.
 - Global PUBLIC EXECUTE defaults are unchanged. Existing callable functions, especially SECURITY DEFINER functions, may provide indirect access outside table ACL/RLS checks and require an execution/search-path audit before exposing data. Every future application function must explicitly revoke unnecessary PUBLIC/API execution within its creation transaction; a schema-local default revoke cannot cancel the global default. No function privileges are changed in B.1.
 - postgres remains a privileged owner/migrator. Ownership transfers and a new migration-owner role are deferred.

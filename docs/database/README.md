@@ -13,10 +13,13 @@ The approved architecture includes **22 entities**, with CheckoutAttempt separat
 - [Part B.2.1 isolated PostgreSQL security verification](isolated-security-verification.md)
 - [Part B.2.2 hosted review and completed manual verification](live-security-review.md)
 - [Part B.2.3 applied live security controls and credential approval gate](live-security-implementation.md)
+- [Part B.2.4.1 runtime credential provisioning preparation and staged approval gates](runtime-credential-provisioning-plan.md)
 - [Accepted runtime access design](../decisions/ADR-011-database-access.md)
 
 PostgreSQL and Prisma 7.10.1 are the persistence stack. Schema validation, client generation, type checks and builds require no database. The API requires DATABASE_URL to configure its lazy client, but does not connect until a query is requested.
 
 Part B.2.3 is READY FOR RUNTIME CREDENTIAL PROVISIONING: the restricted role, approved grants/revocations and 66 RLS policies are applied and verified. The role remains NOLOGIN; passwords, secret separation and runtime cutover require separate explicit approval. The existing API still uses postgres. Data API disablement/no external consumers remain owner-confirmed; the earlier HTTP 401 was inconclusive. Supabase Auth and Storage remain planned integrations through their own APIs.
+
+Part B.2.4.1 documents the proposed private owner provisioning procedure, custom-role pooler configuration, exact future file changes and recovery plan. Preparation makes no live connection, creates no password and activates no loader or role. Use its staged gates for the next approved task; earlier pre-migration instructions are historical, not directions to replay the applied migration/security SQL.
 
 `apps/api/.env.example` documents runtime DATABASE_URL; `.env.migrations.example` documents the prepared isolated CLI DIRECT_URL configuration. Runtime configuration filters migration keys without changing existing local files. The default CLI loader remains a legacy compatibility path until the separately approved B.2 cutover. See [Supabase connections](SUPABASE_CONNECTIONS.md) and the security runbook for the transaction/session pooler split and approval boundaries. Seed data, business services and database-backed tests are deferred.

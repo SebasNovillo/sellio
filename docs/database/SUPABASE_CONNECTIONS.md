@@ -87,6 +87,8 @@ These checks do not test passwords, TLS handshakes, reachability, permissions or
 
 ## Next connection test: explicit approval required
 
+**Historical initial-migration procedure:** the initial migration and B.2.3 security implementation have since been applied. Do not repeat the migration or role/access SQL described in earlier instructions. For the next restricted-role connection test, follow the [Part B.2.4.1 provisioning and cutover plan](runtime-credential-provisioning-plan.md): private password provisioning with NOLOGIN, separately approved activation, custom-role diagnostics, migration-secret isolation and runtime cutover. This preparation activates none of them and does not change the existing trusted CA configuration.
+
 1. Configure both real URLs privately as above and approve a **read-only connection test only**, identifying the intended development project without providing credentials in chat.
 2. Test each endpoint sequentially with a bounded connection timeout and a single connection. Use DATABASE_URL through the runtime adapter and DIRECT_URL through a separate client. Inside a read-only transaction with a short statement timeout, run SELECT 1, current_database(), current_user and a server-version query; confirm TLS on the actual connection. Close both clients even on failure. Do not log the URLs or raw driver errors containing connection details.
 3. Read catalog metadata only to check for conflicting initial-migration table/enum names and existing migration history. Do not modify Supabase-managed schemas. Report the sanitized identity, connectivity, TLS and privilege findings; do not run migrations during this test.

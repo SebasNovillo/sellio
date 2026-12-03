@@ -14,6 +14,8 @@ The owner approved the Part A access design for preparation. This document recor
 
 ## Approved design
 
+**B.2.4.2A closure, 2026-12-02:** password assignment/commit and private session closure are owner-confirmed. Independent [post-provisioning checks](runtime-password-provisioning.md#post-provisioning-verification-completed) confirm NOLOGIN, unchanged role/security/schema/history, 22 empty application tables, restored logging values and strict TLS on both sampled hops through both admin endpoints. Status: READY FOR LOGIN ACTIVATION. No password/verifier was inspected and no runtime authentication occurred. The API remains on postgres; LOGIN and configuration cutover still require separate explicit approval.
+
 **B.2.4.2A update, 2026-12-01:** [fresh hosted password preflight](runtime-password-provisioning.md) confirms the approved NOLOGIN role, grants/RLS, unchanged application schema/history and 22 empty application tables. Both owner connections retain strict TLS on both sampled hops. SCRAM and owner password-administration authority are verified. A separately approved secret-free logging-guard transaction passed and rolled back without persistent changes. Password assignment remains owner-performed and unconfirmed; post-provisioning verification is pending. No active runtime/CLI configuration changed.
 
 - `sellio_runtime`: non-owner, NOLOGIN initially, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, NOBYPASSRLS. No memberships and no API-facing role may assume it. Password provisioning/login activation are separate B.2 steps.

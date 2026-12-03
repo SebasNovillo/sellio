@@ -1,8 +1,8 @@
 # Part B.2.4.2A: runtime password provisioning
 
-Date: 2026-12-01 (America/Chicago). Status: **MANUAL PASSWORD PROVISIONING REQUIRED**.
+Preflight: 2026-12-01; completion: 2026-12-02 (America/Chicago). Status: **READY FOR LOGIN ACTIVATION**.
 
-The owner authorized read-only hosted preflight and owner-performed password assignment only. No password has been generated, read, assigned or retained by the assistant. LOGIN, runtime-role authentication, private-file changes, loader activation and runtime cutover remain unauthorized. This record does not claim password provisioning is complete.
+The owner authorized read-only hosted preflight and owner-performed password assignment only. The owner subsequently confirmed successful assignment/commit, preserved NOLOGIN, restored settings and closed the private session. No password has been generated, read, assigned or retained by the assistant. Assignment is owner-attested; the independent post-provisioning checks below do not inspect a password/verifier or attempt runtime authentication. LOGIN, runtime-role authentication, private-file changes, loader activation and runtime cutover remain unauthorized.
 
 ## Repository and hosted preflight
 
@@ -35,6 +35,8 @@ Initial logging settings include log_statement=ddl, log_min_error_statement=erro
 The owner separately approved a secret-free READ ONLY guard test. At approximately 20:37 CST, all five guards were accepted on the existing owner session endpoint, their effective values were verified, and ROLLBACK restored every original value. Verifier 03 passed again. No password operation or persistent setting change occurred. This establishes parameter permissions and restoration, not a universal provider-log redaction guarantee. Do not run the documentation's canary/table-writing examples.
 
 ## Exact owner-private Windows procedure
+
+The owner has confirmed completing this procedure. Retain it as the operation record; do not repeat the password change without separate authorization.
 
 Perform this outside Codex in a private Windows Terminal/PowerShell window, with transcription, recording, command echo/debug tracing and credential-capturing tooling disabled. If an enforced recording policy cannot be avoided safely, stop. Never paste either password into chat, SQL Editor, source, shell commands or a transcript. Do not run these steps through the assistant's captured terminal.
 
@@ -151,9 +153,17 @@ Perform this outside Codex in a private Windows Terminal/PowerShell window, with
    Require ddl / error / warning / top / none, and sellio_runtime / false. Then run `\q`, close the temporary PowerShell window, and clear secret clipboard material. Do not save the runtime password into application env files yet. If original settings do not return, stop for review; do not reset role/database/global settings.
 9. Reply only with a non-secret outcome, for example: **Password assigned and committed; sellio_runtime remains NOLOGIN; settings restored; session closed.** If unsuccessful, report the stage and SQLSTATE only. Never send the password, verifier, connection URL, transcript or screenshot of secret entry.
 
-## Post-provisioning verification: pending owner confirmation
+## Post-provisioning verification: completed
 
-No owner confirmation has been received and no password assignment is independently asserted. After confirmation, repeat bounded read-only metadata inspection using existing admin credentials, capture a separate post-provisioning snapshot, and compare roles/memberships/ownership/ACLs/defaults/policies/schema/history/empty-table counts with this fresh baseline. Require strict client/upstream TLS and administrative connectivity to remain functional. Do not authenticate as sellio_runtime or query password hashes to prove assignment. Record password assignment as owner-attested and metadata checks as independently observed.
+On 2026-12-02 the owner confirmed: password assigned and committed; sellio_runtime remains NOLOGIN; settings restored; session closed. The repository was clean at resumption; commit `35626ec` (`docs(database): document runtime password provisioning procedure`) contains the owner procedure and preflight documentation. No unexpected changes were present.
+
+Fresh read-only verification finished on 2026-12-02 at **21:21:26 CST** (2026-12-03T03:21:26.023Z). Both existing administrative connections (6543/5432) authenticated as postgres and matched the previously owner-confirmed project-reference fingerprint. Each client validated the pinned trusted CA and hostname, with authorized=true and TLS 1.3 / TLS_AES_256_GCM_SHA384. Backend PID, identity and pg_stat_ssl were sampled together within each READ ONLY transaction; both upstream samples reported ssl=true with the same protocol/cipher. PostgreSQL remains 17.12, UTF8, database postgres, schema public, current_user/session_user postgres.
+
+The unchanged read-only verifier 03 passed. All comparable sections of approved capture 00 match the immediate pre-password baseline, excluding its time/backend/TLS identity row. Full public relation/column/enum/constraint/index inventories, role attributes/memberships and migration metadata match the saved preflight. Enum label order is preserved in this comparison. The approved owner/ACL/default/RLS state remains intact: 66 policies, 91 allowed UPDATE columns on 17 tables, five DELETE targets, restricted history/API access, and no runtime ownership/outgoing memberships. sellio_runtime is still NOLOGIN, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, NOBYPASSRLS with no expiry.
+
+COUNT-only inspection found zero rows in all 22 application tables. The single completed initial migration, its checksum and start/finish/step metadata are unchanged. Effective logging settings equal the pre-password baseline: log_statement=ddl, log_min_error_statement=error, log_min_messages=warning, pg_stat_statements.track=top and pgaudit.log=none; password_encryption remains scram-sha-256. This independently verifies current restoration, not every event during the owner's private operation.
+
+Fresh non-secret evidence is retained in the ignored `apps/api/.security-snapshots/runtime-provisioning-20261201/post-provisioning-20261202.json`, separately from preflight/guard-test evidence. Connection/query/overall deadlines remained 10/30/120 seconds, ordinary statements 5 seconds, and approved 00/03 limits 10/15 seconds. Every client closed. No password hashes, application records or private URLs were queried/retained; no runtime-role authentication or new logging-guard change was attempted. These checks use node-postgres against the existing owner endpoints, not a new Prisma CLI-engine authentication test.
 
 Keep all prior boundaries: no role/security script replay, LOGIN, private-file change, loader activation, Prisma/schema/migration edit, Dashboard change or privileged runtime fallback. A discrepancy stops progression. Provider-internal certificate-validation policies and unexamined third-party logging remain outside these observations; owner-side recording controls are a prerequisite.
 
@@ -163,4 +173,6 @@ Prisma validation, fresh Client generation (7.10.1), all 20 existing offline tes
 
 All 30 relative links in the five changed Markdown documents resolve. Git diff/new-document whitespace and credential-pattern checks passed, including both retained JSON evidence files; pattern checks are not a universal secret detector. Hash comparisons confirm all 86 protected non-Markdown tracked/private-environment paths unchanged. Snapshots and private env files remain ignored. Temporary operator helpers were removed; only non-executable JSON evidence is retained. No credentials, source/configuration, schema, migration, access SQL, manifest, dependencies or private files changed. No commit, branch or push was created.
 
-**MANUAL PASSWORD PROVISIONING REQUIRED.** Stop here for the owner-only procedure. No runtime-role authentication is permitted. READY FOR LOGIN ACTIVATION requires owner confirmation plus successful post-provisioning verification, followed by separate explicit approval for LOGIN itself.
+Completion validation on 2026-12-02 repeated Prisma validation, fresh Client generation, all 20 offline tests, workspace lint, TypeScript and builds successfully. Workspace tasks reused local Turbo cache. All 33 relative links, including seven heading anchors, resolve across the five updated documents. Secret-pattern/whitespace checks passed for those documents and all three retained JSON snapshots. All 86 protected paths match hashes captured at resumption; private files, default CLI config and runtime code are unchanged. The temporary post-check helper was removed, all hosted clients closed, and no database write, LOGIN, runtime authentication, branch, commit or push occurred in this verification task.
+
+**READY FOR LOGIN ACTIVATION.** Owner-confirmed assignment and independent post-provisioning verification are complete. This is readiness only: the role remains NOLOGIN. Stop before LOGIN or runtime-role authentication; those operations require separate explicit owner approval. Private credential separation, default CLI-loader activation and NestJS runtime cutover remain future approved work. The API still uses its existing privileged postgres configuration.

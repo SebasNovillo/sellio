@@ -12,6 +12,8 @@ The prepared prisma.migrations.config.ts reads only DIRECT_URL from shell > .env
 
 ## Private password provisioning: proposed owner procedure
 
+**B.2.4.2A closure, 2026-12-02:** the owner confirmed successful private password assignment with NOLOGIN preserved. The [independent post-provisioning checks](runtime-password-provisioning.md#post-provisioning-verification-completed) passed and logging values match the pre-password baseline. Assignment is owner-attested; no password/hash or runtime login was tested. Status: READY FOR LOGIN ACTIVATION, requiring separate explicit approval before LOGIN, runtime diagnostics or configuration cutover. The preparation/provisioning entries below retain their historical scope.
+
 **B.2.4.2A execution update, 2026-12-01:** fresh hosted preflight passed. The [owner-private procedure](runtime-password-provisioning.md#exact-owner-private-windows-procedure) adds officially documented transaction-local logging/statistics guards before secret entry; their permissions/effective values and rollback restoration were tested read-only under separate owner approval. Use that guarded procedure for password assignment, which remains pending owner action. The original preparation-only scope below is historical; LOGIN and cutover remain separately gated.
 
 Execute only after approval for password provisioning and its read-only preflight. LOGIN is a separate approval gate.

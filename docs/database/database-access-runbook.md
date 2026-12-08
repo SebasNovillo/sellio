@@ -6,6 +6,8 @@ Date: 2026-11-25. **B.1 preparation only. No database or Dashboard execution is 
 
 ## B.2 approval gates
 
+**B.2.4.2B, 2026-12-07:** separately authorized LOGIN activation committed, and independent pre/post inspection confirmed LOGIN as the sole security change. The owner subsequently confirmed the private runtime verification passed with both identities sellio_runtime, client/upstream TLS 1.3, pass marker/exit code 0 and terminal closure. Independent completion checks again matched exact security/schema/history, logging and 22 empty-table counts through both strict-TLS admin endpoints. Status: READY FOR RUNTIME CUTOVER. All verification clients closed. Password disclosure, private environment changes, loader activation and runtime cutover remain excluded; obtain separate approval for cutover.
+
 **B.2.4.2A, 2026-12-01:** fresh hosted preflight passed; the owner separately approved and the assistant verified secret-free READ ONLY transaction-local logging guards and automatic rollback restoration. Follow the [exact owner-private password procedure](runtime-password-provisioning.md#exact-owner-private-windows-procedure), including guards before hidden password entry. Status: MANUAL PASSWORD PROVISIONING REQUIRED. Assignment/post-verification are pending; no LOGIN, runtime authentication, credential-file change or CLI-loader activation is included.
 
 **B.2.4.2A closure, 2026-12-02:** the owner confirmed private password assignment/commit, NOLOGIN, restored settings and session closure. Independent [post-provisioning verification](runtime-password-provisioning.md#post-provisioning-verification-completed) passed against both existing admin endpoints: strict client/upstream TLS, unchanged exact security/schema/history, all 22 tables empty and original logging values restored. Current status: READY FOR LOGIN ACTIVATION. Do not repeat password assignment. LOGIN, runtime authentication, loader/secret separation and runtime cutover remain separately gated; no runtime credential has been requested or used by the assistant.
@@ -104,6 +106,35 @@ The manual checks in the review record are closed by the owner's confirmation an
 8. Enable the login only after grants/policies/password and deployment isolation are approved and verified. Confirm custom-role session/transaction authentication before the API cutover. DATABASE_URL uses the custom runtime username with the same project suffix/transaction endpoint; DIRECT_URL retains the controlled owner/session identity. Preserve working CA settings exactly; pg uses sslrootcert/verify-full and the CLI engine uses sslcert/require/strict.
 9. Switch runtime credentials, recycle API pools/processes and perform bounded allowed/denied checks using actual new credentials. Verify current_user/role flags, representative model access, TLS and upstream state within the same transaction. Run migration status through the isolated owner CLI and verify checksum/history unchanged. Do not insert business/seed data as a connectivity check.
 10. Re-capture ACL/policy state, verify no new object ownership or API access, and record the cutover outcome. A NOLOGIN role, unverified pooler password, lingering migration secret in the runtime deployment or failed policy/Prisma test blocks cutover.
+
+## Owner-private runtime authentication
+
+Completed successfully by the owner during B.2.4.2B. The commands below are retained as the operation reference; do not repeat authentication without a new verification need. See the [completion record](runtime-password-provisioning.md#part-b242b-login-activated-owner-authentication-completed) for the distinction between owner-attested runtime results and independent admin checks.
+
+Run in a private external Windows Terminal/PowerShell session with recording/transcription disabled, not in Codex's captured terminal. Replace only host/project placeholders with the same approved development endpoint values. Enter the existing runtime password from KeePassXC only at psql's hidden prompt; do not assign it to a variable, URI, file or PGPASSWORD. Do not use postgres credentials for this test.
+
+```powershell
+$env:PGSSLMODE = 'verify-full'
+$env:PGSSLROOTCERT = Join-Path $env:USERPROFILE '.postgresql\sellio-supabase-ca.crt'
+$env:PGCONNECT_TIMEOUT = '10'
+$env:PGAPPNAME = 'sellio-owner-runtime-auth'
+$env:PSQL_HISTORY = 'NUL'
+Remove-Item Env:PGPASSWORD, Env:PGSERVICE, Env:PGSERVICEFILE, Env:PGOPTIONS -ErrorAction SilentlyContinue
+& 'C:\Program Files\PostgreSQL\17\bin\psql.exe' -X --password `
+  --host '<POOLER_HOST>' --port 6543 --dbname postgres `
+  --username 'sellio_runtime.<PROJECT_REF>' `
+  --set=HISTFILE=NUL --set=ECHO=none --set=ECHO_HIDDEN=off `
+  --set=VERBOSITY=sqlstate --set=SHOW_CONTEXT=never `
+  --set=ON_ERROR_STOP=on --set=ON_ERROR_ROLLBACK=off `
+  --file 'C:\Users\sebas\OneDrive\Escritorio\sellio\apps\api\.security-snapshots\runtime-activation-20261207\runtime-auth-readonly.sql'
+"Verification exit code: $LASTEXITCODE"
+```
+
+Strict libpq verify-full enforces CA and hostname verification; \conninfo displays client TLS. Require current_user/session_user sellio_runtime, expected database/public schema/PostgreSQL/UTF8, upstream ssl=true/TLS 1.3, the final SELLIO_RUNTIME_AUTH_PASS marker and exit code 0. The script closes its read-only transactions and psql exits automatically. It checks denied history access inside an exception block, so the expected 42501 is reported as a successful denial rather than an uncaught error. No secret output is needed.
+
+After entering the password, if no result arrives within 60 seconds, cancel with Ctrl+C and close the temporary terminal. On any failure stop, do not loop retries, and report only stage/SQLSTATE/exit code. LOGIN recovery is authorized when appropriate; NOLOGIN blocks new PostgreSQL authentication but does not close established clients or guarantee immediate pooler invalidation. Do not change credentials, grants or TLS settings to force a pass.
+
+On success reply only: **SELLIO_RUNTIME_AUTH_PASS; exit code 0; client TLS 1.3; both identities sellio_runtime; upstream TLS 1.3; terminal closed.** Do not paste a transcript, password or connection URL. Authentication is owner-performed; after confirmation repeat admin read-only integrity checks before declaring READY FOR RUNTIME CUTOVER. No application credentials change in this phase.
 
 ## Runtime deployment isolation
 

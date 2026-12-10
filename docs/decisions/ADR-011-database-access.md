@@ -1,14 +1,14 @@
 # ADR-011: Backend database access hardening
 
 - Date: 2026-11-25
-- Status: Accepted design; initial NOLOGIN role/access controls applied to sellio-dev on 2026-11-30; credential provisioning/cutover pending separate approval
+- Status: Accepted; runtime/CLI credential separation and fail-closed NestJS startup implemented and verified in B.2.4.3 on 2026-12-09
 - Scope: Part A approvals and Part B.1 preparation
 
-Implementation status: [Part B.2.3](../database/live-security-implementation.md) applied the approved grants/revocations and 66 policies without changing this design. The runtime role remains NOLOGIN; NestJS still uses its existing postgres credentials. No password, runtime secret or CLI-loader cutover was performed.
+Implementation status: [Part B.2.3](../database/live-security-implementation.md) applied the approved grants/revocations and 66 policies. [Credential provisioning and cutover](../database/runtime-password-provisioning.md) subsequently enabled LOGIN, verified owner-private authentication and completed B.2.4.3. Actual NestJS/Prisma now uses sellio_runtime with verified TLS and startup identity checks; the default CLI uses isolated administrative files with no fallback. Actual runtime/CLI and final read-only integrity tests passed. These steps preserve the accepted access matrix and object ownership. Same-account local filesystem access and production deployment isolation remain explicit limitations.
 
 ## Context
 
-The initial 22-table migration is applied. Both configured pooler URLs currently use the privileged postgres identity. NestJS is the exclusive business-data access layer; Supabase Auth and Storage remain separate planned integrations. Endpoint separation alone does not provide least-privilege access.
+The initial 22-table migration is applied. At the time of this decision both pooler URLs used postgres; B.2.4.3 subsequently separated them as recorded above. NestJS is the exclusive business-data access layer; Supabase Auth and Storage remain separate planned integrations. Endpoint separation alone does not provide least-privilege access.
 
 ## Decision
 

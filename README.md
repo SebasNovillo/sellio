@@ -46,7 +46,7 @@ Install the pinned package manager with `npm install --global pnpm@10.34.9`, or 
 pnpm install
 ```
 
-Frontend environment files remain optional. The API now requires a PostgreSQL DATABASE_URL to configure its lazy Prisma client; startup and the existing health endpoint do not query it. Prisma validation/generation and builds need no database URL or running database. To prepare local configuration in PowerShell:
+Frontend environment files remain optional. The API requires a restricted PostgreSQL DATABASE_URL and verifies database identity, privileges and upstream TLS before listening. The health endpoint remains a per-request process liveness check. Prisma validation/generation and builds use the offline config and need no database URL or running database. To prepare local configuration in PowerShell:
 
 ```powershell
 Copy-Item apps/storefront/.env.example apps/storefront/.env.local
@@ -56,7 +56,7 @@ Copy-Item apps/api/.env.example apps/api/.env.local
 
 Only copy files that do not already exist. Integration placeholders may remain empty. The API reads `.env.local` before `.env` in `apps/api`; shell variables take precedence. Only `NEXT_PUBLIC_` variables belong in frontend environment files. Secret environment files are ignored by Git; examples are tracked.
 
-For Supabase development, `DATABASE_URL` uses the shared transaction pooler and CLI-only `DIRECT_URL` uses the shared session pooler. Runtime configuration allowlists application settings and excludes migration keys; do not inject migration URLs into the API environment. Prisma CLI never falls back to the runtime URL. The isolated migration loader and `.env.migrations.example` are prepared; the existing default CLI loader and private files remain unchanged until the approved B.2 cutover. See [connection setup](docs/database/SUPABASE_CONNECTIONS.md) and the [access-hardening runbook](docs/database/database-access-runbook.md) before any connection or security change.
+For Supabase development, `DATABASE_URL` belongs in ignored `apps/api/.env.local`: sellio_runtime.<project-ref>, transaction pooler port 6543, database postgres, verify-full and the trusted CA path. CLI-only `DIRECT_URL` belongs in ignored `apps/api/.env.migrations.local`: postgres.<project-ref>, session pooler port 5432 and the existing strict CLI TLS settings. Copy its separate `.env.migrations.example` only if the private file does not exist. The default Prisma config delegates exclusively to the migration-only loader; missing or runtime-role credentials fail closed. Runtime files/processes must contain no migration credentials. See [connection setup](docs/database/SUPABASE_CONNECTIONS.md) and the [access-hardening runbook](docs/database/database-access-runbook.md) for private entry and deployment boundaries.
 
 ## Commands
 
@@ -95,6 +95,6 @@ The health endpoint verifies the API process only. Swagger is enabled by default
 
 The frontends may share UI and contracts but do not depend on one another. Backend modules own business logic and privileged integrations. See [architecture](docs/architecture/README.md), [database](docs/database/README.md), [design](docs/design/README.md), and [initial decisions](docs/decisions/0001-monorepo-foundation.md).
 
-Part A provides the Prisma foundation only. See [Prisma foundation and migration SQL](docs/database/PRISMA_FOUNDATION.md) for configuration, model/enum inventory, custom PostgreSQL constraints, provisional schema details and the next approval gate. Future tasks must review/generate/apply migrations to approved isolated PostgreSQL, configure Supabase and Stripe, and implement the domain services. CI runs offline schema/client tests and existing checks; it does not migrate a database. No commits, branches or remote deployment are created automatically.
+The 22-model Prisma foundation and initial migration are in place. See [the database record](docs/database/runtime-password-provisioning.md) for the current cutover/verification state and [the Prisma foundation](docs/database/PRISMA_FOUNDATION.md) for model/enum and SQL details. Business services, Supabase Auth/Storage and Stripe integration remain future work. CI runs offline schema/client tests and existing checks; it does not migrate a database. No commits, branches or remote deployment are created automatically.
 
 Tooling notes: ESLint 9 is pinned for compatibility with the React lint plugin used by Next.js; npm marks this major as deprecated. pnpm may report the deliberately skipped `@scarf/scarf` install script, an optional telemetry script pulled in by Swagger. Neither warning prevents installation or verification.

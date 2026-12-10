@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../dist/infrastructure/database/prisma.service.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { apiRoot, identifier as q, IsolatedCluster, literal } from './isolated-cluster.js';
 import { fixtureGraph, fixtureId, fixtures, type FixtureRow } from './isolated-fixtures.js';
 
@@ -22,7 +22,7 @@ let phase = 'cluster setup';
 let checks = 0;
 let owner: Client | undefined;
 let runtime: Client | undefined;
-let prisma: PrismaService | undefined;
+let prisma: PrismaClient | undefined;
 const pgCode = (error: unknown) => (error as { code?: string }).code ?? 'unknown';
 async function denied(client: Client, sql: string, values: unknown[] = [], expected = '42501') {
   await assert.rejects(() => client.query(sql, values), error => {
@@ -213,7 +213,10 @@ try {
   await script('03-verify-runtime-access.sql');
 
   phase = 'Prisma runtime compatibility';
-  prisma = new PrismaService(new ConfigService({ DATABASE_URL: cluster.url('sellio_runtime') + '?connect_timeout=5&options=-c%20statement_timeout%3D5000' }));
+  // The disposable loopback cluster tests SQL/Prisma behavior, not hosted startup/TLS policy.
+  prisma = new PrismaClient({ adapter: new PrismaPg({
+    connectionString: cluster.url('sellio_runtime'), connectionTimeoutMillis: 5000, statement_timeout: 5000,
+  }) });
   const runtimePrisma = prisma;
   const identity = await prisma.$queryRawUnsafe<{ marker: string }[]>("SELECT current_setting('cluster_name')::text AS marker");
   assert.equal(identity[0].marker, cluster.marker);
@@ -243,7 +246,7 @@ try {
   await prisma.checkoutAttempt.update({ where: { id: fixtureId(13) }, data: { status: 'PROCESSING', retryCount: 1 } });
   await prisma.inventoryReservation.update({ where: { id: fixtureId(15) }, data: { status: 'RELEASED' } });
   await prisma.paymentEvent.update({ where: { id: fixtureId(20) }, data: { processingStatus: 'PROCESSED', processedAt: new Date('2026-01-01T01:00:00Z') } });
-  results.prisma = 'PASS: runtime service, nested create, RETURNING, upsert, update/delete ACLs, commit/rollback';
+  results.prisma = 'PASS: restricted Prisma Client, nested create, RETURNING, upsert, update/delete ACLs, commit/rollback';
   await script('03-verify-runtime-access.sql');
   await snapshot('final-secure');
   assert.deepEqual((await owner.query('SELECT migration_name, checksum, finished_at IS NOT NULL AS finished, rolled_back_at IS NULL AS active FROM public._prisma_migrations')).rows, history);

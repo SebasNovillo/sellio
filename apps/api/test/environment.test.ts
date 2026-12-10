@@ -10,10 +10,12 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { readEnvironmentFiles } from '../dist/config/environment-files.js';
 import { runtimeConfigurationOptions } from '../dist/config/runtime-environment.js';
+import { validateDatabaseConnection } from '../dist/config/database-connection.js';
 
 const apiRoot = fileURLToPath(new URL('../', import.meta.url));
 const fixtureRoot = realpathSync(join(apiRoot, '.test-build'));
-const runtimeUrl = 'postgresql://fixture:fixture@127.0.0.1:1/sellio?sslmode=verify-full&sslrootcert=C%3A%2Ffixture%2Fca.crt';
+const runtimeUrl = 'postgresql://sellio_runtime.project-ref:fixture@aws-0.test.pooler.supabase.com:6543/postgres?sslmode=verify-full&sslrootcert=%2Ffixture%2Fca.crt';
+const migrationUrl = 'postgresql://postgres.project-ref:fixture@aws-0.test.pooler.supabase.com:5432/postgres?sslmode=require&sslaccept=strict&sslcert=%2Ffixture%2Fca.crt';
 // Never include the inherited process environment in assertion diffs.
 const environmentFingerprint = () => createHash('sha256')
   .update(JSON.stringify(Object.entries(process.env).sort(([a], [b]) => a.localeCompare(b))))
@@ -47,11 +49,11 @@ test('environment files preserve shell > local > base precedence without process
   } finally { files.close(); }
 });
 
-test('runtime accepts the existing mixed-file layout while dropping migration and unknown keys', async () => {
+test('runtime reads only its own files and never exposes migration files or unknown keys', async () => {
   const files = fixture();
   const connect = mock.method(Socket.prototype, 'connect', () => { throw new Error('TCP prohibited.'); });
   try {
-    files.write('.env.local', `DATABASE_URL="${runtimeUrl}"\nDIRECT_URL=must-not-load\nDATABASE_MIGRATION_URL=legacy-private\nUNRECOGNIZED=ignored\nPORT=4100\n`);
+    files.write('.env.local', `DATABASE_URL="${runtimeUrl}"\nUNRECOGNIZED=ignored\nPORT=4100\n`);
     files.write('.env.migrations.local', 'DIRECT_URL=must-not-read\nDATABASE_URL=wrong\n');
     const original = readFileSync(join(files.directory, '.env.local'), 'utf8');
     const before = environmentFingerprint();
@@ -77,13 +79,48 @@ test('runtime accepts the existing mixed-file layout while dropping migration an
 
 test('runtime refuses inherited migration secrets with a sanitized startup error', () => {
   const secret = 'synthetic-sensitive-value';
-  for (const key of ['DIRECT_URL', 'DATABASE_MIGRATION_URL']) {
+  for (const key of ['DIRECT_URL', 'DATABASE_MIGRATION_URL', 'PGPASSWORD']) {
     assert.throws(() => runtimeConfigurationOptions(fixtureRoot, { [key]: secret }), error => {
       assert.ok(error instanceof Error);
       assert.equal(error.message, 'Migration credentials must not be supplied to the API process.');
       assert.equal(error.message.includes(secret), false);
       return true;
     });
+  }
+});
+
+test('runtime refuses migration credentials in either runtime file even when a shell value overrides them', () => {
+  for (const filename of ['.env.local', '.env']) {
+    const files = fixture();
+    try {
+      files.write(filename, 'DIRECT_URL=synthetic-private\n');
+      assert.throws(() => runtimeConfigurationOptions(files.directory, { DATABASE_URL: runtimeUrl }), /another connection context/);
+    } finally { files.close(); }
+  }
+  const files = fixture();
+  try {
+    files.write('.env.migrations.local', `DIRECT_URL=${migrationUrl}\n`);
+    assert.throws(() => runtimeConfigurationOptions(files.directory, {}), /DATABASE_URL requires/);
+    assert.throws(() => runtimeConfigurationOptions(files.directory, { DATABASE_URL: '' }), /DATABASE_URL requires/);
+  } finally { files.close(); }
+});
+
+test('connection policies reject owner fallback, credential substitution and TLS/routing overrides safely', () => {
+  assert.equal(validateDatabaseConnection(runtimeUrl, 'runtime'), runtimeUrl);
+  assert.equal(validateDatabaseConnection(migrationUrl, 'migration'), migrationUrl);
+  for (const bad of [
+    migrationUrl, runtimeUrl.replace('sellio_runtime.', 'postgres.'), runtimeUrl.replace(':6543', ':5432'),
+    runtimeUrl.replace('/postgres?', '/wrong?'), runtimeUrl.replace('sslmode=verify-full', 'sslmode=require'),
+    runtimeUrl.replace('&sslrootcert=%2Ffixture%2Fca.crt', ''), runtimeUrl + '&sslmode=no-verify',
+    runtimeUrl + '&ssl=false', runtimeUrl + '&user=postgres', runtimeUrl + '&uselibpqcompat=true',
+    runtimeUrl.replace(':fixture@', ':REPLACE_WITH_KEEPASSXC_RUNTIME_PASSWORD@'),
+  ]) assert.throws(() => validateDatabaseConnection(bad, 'runtime'), error => {
+    assert.ok(error instanceof Error);
+    assert.equal(error.message.includes(bad), false);
+    return true;
+  });
+  for (const bad of [runtimeUrl, migrationUrl.replace('&sslaccept=strict', ''), undefined, '']) {
+    assert.throws(() => validateDatabaseConnection(bad, 'migration'), /DIRECT_URL requires/);
   }
 });
 
@@ -100,33 +137,42 @@ test('runtime applies production defaults and preserves strict TLS URL bytes', a
   assert.equal(values.DIRECT_URL, undefined);
 });
 
-test('prepared migration CLI uses only its separate files and never runtime or legacy URLs', () => {
+test('default and explicit migration CLI configurations use isolated files and reject missing or runtime credentials', () => {
   const files = fixture();
   try {
     copyFileSync(join(apiRoot, 'prisma.migrations.config.ts'), join(files.directory, 'prisma.migrations.config.ts'));
+    copyFileSync(join(apiRoot, 'prisma.config.ts'), join(files.directory, 'prisma.config.ts'));
     mkdirSync(join(files.directory, 'src/config'), { recursive: true });
     copyFileSync(join(apiRoot, 'src/config/environment-files.ts'), join(files.directory, 'src/config/environment-files.ts'));
+    copyFileSync(join(apiRoot, 'src/config/database-connection.ts'), join(files.directory, 'src/config/database-connection.ts'));
     files.write('.env.local', `DIRECT_URL=runtime-private\nDATABASE_URL=${runtimeUrl}\n`);
     files.write('.env', 'DIRECT_URL=base-runtime-private\n');
-    const configUrl = pathToFileURL(join(files.directory, 'prisma.migrations.config.ts')).href;
-    function load(environment: NodeJS.ProcessEnv) {
+    function load(environment: NodeJS.ProcessEnv, config = 'prisma.config.ts'): { url?: string; error?: string } {
+      const configUrl = pathToFileURL(join(files.directory, config)).href;
       const child = spawnSync(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', `
         import { Socket } from 'node:net';
         Socket.prototype.connect = () => { throw new Error('TCP prohibited.'); };
-        const { default: config } = await import(${JSON.stringify(configUrl)});
-        process.stdout.write(JSON.stringify(config.datasource.url ?? null));
+        try {
+          const { default: config } = await import(${JSON.stringify(configUrl)});
+          process.stdout.write(JSON.stringify({ url: config.datasource.url }));
+        } catch (error) { process.stdout.write(JSON.stringify({ error: error.message })); }
       `], { encoding: 'utf8', timeout: 10000, env: {
         ...process.env, DIRECT_URL: '', DATABASE_URL: runtimeUrl, DATABASE_MIGRATION_URL: 'legacy-private', ...environment,
       } });
       assert.equal(child.status, 0, 'Offline migration config subprocess must succeed.');
-      return JSON.parse(child.stdout) as string | null;
+      return JSON.parse(child.stdout) as { url?: string; error?: string };
     }
-    assert.equal(load({}), null);
-    files.write('.env.migrations', 'DIRECT_URL=base-migrator\n');
-    files.write('.env.migrations.local', 'DIRECT_URL=local-migrator\n');
+    assert.match(load({}).error ?? '', /DIRECT_URL requires/);
+    files.write('.env.migrations', `DIRECT_URL=${migrationUrl.replace('project-ref', 'base-ref')}\n`);
+    files.write('.env.migrations.local', `DIRECT_URL=${migrationUrl}\n`);
     // Remove the inherited override in this test to exercise file precedence.
-    assert.equal(load({ DIRECT_URL: undefined }), 'local-migrator');
-    assert.equal(load({ DIRECT_URL: 'shell-migrator' }), 'shell-migrator');
-    assert.equal(load({ DIRECT_URL: '' }), null);
+    assert.equal(load({ DIRECT_URL: undefined }).url, migrationUrl);
+    assert.equal(load({ DIRECT_URL: undefined }, 'prisma.migrations.config.ts').url, migrationUrl);
+    const shellUrl = migrationUrl.replace('project-ref', 'shell-ref');
+    assert.equal(load({ DIRECT_URL: shellUrl }).url, shellUrl);
+    assert.match(load({ DIRECT_URL: '' }).error ?? '', /DIRECT_URL requires/);
+    assert.match(load({ DIRECT_URL: runtimeUrl }).error ?? '', /DIRECT_URL requires/);
+    files.write('.env.migrations.local', `DIRECT_URL=${migrationUrl}\nDATABASE_URL=${runtimeUrl}\n`);
+    assert.match(load({ DIRECT_URL: undefined }).error ?? '', /another connection context/);
   } finally { files.close(); }
 });

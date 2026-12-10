@@ -14,11 +14,12 @@ export function runtimeConfigurationOptions(
   environment: NodeJS.ProcessEnv = process.env,
 ): ConfigModuleOptions {
   // A process already given a migration secret must not operate as the API.
-  if (environment.DIRECT_URL || environment.DATABASE_MIGRATION_URL) {
+  if (environment.DIRECT_URL || environment.DATABASE_MIGRATION_URL || environment.PGPASSWORD) {
     throw new Error('Migration credentials must not be supplied to the API process.');
   }
   const configuration = validateEnvironment(readEnvironmentFiles(
     directory, ['.env.local', '.env'], runtimeKeys, environment,
+    ['DIRECT_URL', 'DATABASE_MIGRATION_URL', 'PGPASSWORD'],
   ));
   return {
     isGlobal: true,

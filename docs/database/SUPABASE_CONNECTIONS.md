@@ -6,6 +6,8 @@ Update, 2026-11-30: separately approved [B.2.3 access controls](live-security-im
 
 ## Connection routing
 
+**B.2.4.3 completed, 2026-12-09:** the default CLI delegates to the isolated migration loader. Runtime files contain no migration keys; the owner entered the restricted password privately. Actual NestJS/Prisma startup, verified client/upstream TLS 1.3, runtime identity/RLS/permissions/history denial and HTTP 200 health passed. The actual default Prisma CLI independently verified its administrative context read-only. The dated November observations below are historical. Startup fails closed on an unexpected database, current/session role, administrative privileges or missing upstream TLS. Runtime URL validation requires the restricted role, port, database and explicit trusted-CA settings; driver connections use bounded timeouts and unnamed statements.
+
 | Variable | Copy from Supabase Dashboard > Connect | Consumer |
 | --- | --- | --- |
 | DATABASE_URL | Transaction pooler, shared Supavisor endpoint, port 6543 | NestJS PrismaService through PrismaPg |
@@ -13,7 +15,7 @@ Update, 2026-11-30: separately approved [B.2.3 access controls](live-security-im
 
 Copy the complete connection strings for the development project. Retain the dashboard's actual pooler host, database name and username (normally `postgres.<project-ref>` for the shared pooler). Do not derive the hostname from the region. Use the database password for the selected database role, not an anon/service-role API key. Percent-encode special characters in the username/password components; do not encode the entire URL or double-encode an already encoded password.
 
-Here DIRECT_URL names a CLI connection variable; it intentionally contains the shared **session pooler** string, not the dashboard's raw direct IPv6 endpoint. Session pooling preserves the connection semantics needed by migration tooling. There is no fallback from DIRECT_URL to DATABASE_URL, and DATABASE_MIGRATION_URL is no longer read. A missing/blank DIRECT_URL permits offline validate/generate/build operations; connected CLI commands require it.
+Here DIRECT_URL names a CLI connection variable; it intentionally contains the shared **session pooler** string, not the dashboard's raw direct IPv6 endpoint. Session pooling preserves the connection semantics needed by migration tooling. There is no fallback from DIRECT_URL to DATABASE_URL, and DATABASE_MIGRATION_URL is no longer read. Missing/blank DIRECT_URL fails the default CLI configuration. Offline validate/generate/build commands explicitly use prisma.offline.config.ts and require no credentials.
 
 Prisma 7 places the CLI URL in prisma.config.ts, not in schema.prisma. Its former datasource.directUrl setting has been removed. The runtime adapter receives DATABASE_URL independently; it does not consult the CLI config or DIRECT_URL. See the [Prisma 7 config reference](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference).
 
@@ -54,20 +56,20 @@ Both URLs currently authenticate as postgres, so endpoint separation is not leas
 
 ## Local secret configuration
 
-### B.1 credential isolation preparation (2026-11-25)
+### Active credential separation (2026-12-09)
 
-The runtime loader selects only runtime settings from shell > .env.local > .env, without copying file values into process.env. It ignores migration keys in existing mixed files, rejects inherited migration URLs and disables ConfigService's process-env fallback. Existing private files, DATABASE_URL identity and TLS parameters are unchanged.
+The runtime loader selects only runtime settings from shell > .env.local > .env, without copying file values into process.env. It rejects migration keys in either runtime file and inherited DIRECT_URL/DATABASE_MIGRATION_URL/PGPASSWORD, and disables ConfigService's process-env fallback. DATABASE_URL must select sellio_runtime on the approved shared pooler with strict TLS; a privileged runtime URL is rejected before connection.
 
-The prepared `prisma.migrations.config.ts` reads DIRECT_URL only from shell > .env.migrations.local > .env.migrations. It never reads runtime files or falls back to DATABASE_URL. `.env.migrations.example` is a blank template. The existing default `prisma.config.ts` remains the legacy compatibility loader until B.2 approves provisioning the isolated private file and switching that entry point. Separate local files under one OS identity do not prevent filesystem access to secrets.
+The active `prisma.config.ts` re-exports `prisma.migrations.config.ts`, reading DIRECT_URL only from shell > .env.migrations.local > .env.migrations. It never reads runtime files or falls back to DATABASE_URL. Runtime-role/session mismatches, missing credentials, URL overrides and insecure TLS configuration are rejected. `.env.migrations.example` is a blank template. Separate local files under one OS identity do not prevent filesystem access to secrets; production requires separate jobs/artifacts and secret-store permissions.
 
-The following legacy setup describes the preserved current files, not the target deployment boundary. Do not create or edit credentials as part of B.1. Follow the [access-hardening runbook](database-access-runbook.md) for the approved future split and runtime role cutover.
+Configure secrets privately in their own files. Never supply the runtime password in chat or a command argument.
 
-1. If apps/api/.env.local does not exist, copy apps/api/.env.example there. If it exists, edit only the relevant entries locally; do not overwrite it. No real environment file is created by this task.
-2. Fill DATABASE_URL and DIRECT_URL only in that ignored backend file. Keep URLs out of frontend environment files, tracked examples, terminal command arguments, logs and screenshots. Quote the values in dotenv syntax. Do not send credentials in chat.
-3. Runtime settings and the legacy default Prisma CLI use shell precedence over apps/api/.env.local over apps/api/.env. Nest now filters migration keys from those files and refuses inherited migration URL variables. The isolated CLI entry point uses migration-only files instead. Clear stale shell values privately if they mask the intended file; never print their contents.
+1. If apps/api/.env.local does not exist, copy apps/api/.env.example there. If it exists, preserve it and edit only the required fields. Keep runtime DATABASE_URL and runtime integration keys only.
+2. Put administrative DIRECT_URL only in apps/api/.env.migrations.local, using .env.migrations.example as a template when needed. Keep both real files out of frontend environments, Git, logs and screenshots. Quote the URL values and percent-encode reserved password characters once.
+3. Runtime and CLI have independent shell > local > base precedence within their respective file sets. Clear stale shell values privately if they mask the intended file; never print their contents. The API must not inherit migration secrets or receive migration-file mounts in deployment.
 4. SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY and Stripe keys are not required for PostgreSQL connectivity and may stay empty. No Supabase SDK or auth/storage integration is introduced.
 
-The .gitignore excludes .env and .env.* at all directory levels, except .env.example and .env.migrations.example. Never force-add a real environment file. Backend credentials must not be copied into NEXT_PUBLIC_ variables. For deployed environments use separate runtime/migration secret injection and artifacts. Endpoint separation is not privilege separation: using the same database role in both URLs grants the same privileges. Least-privilege role provisioning remains a separately authorized operation.
+The .gitignore excludes .env and .env.* at all directory levels, except .env.example and .env.migrations.example. Never force-add a real environment file. Backend credentials must not be copied into NEXT_PUBLIC_ variables. Docker contexts exclude private env files; Turbo build hashes exclude migration env files. Endpoint separation alone is not privilege separation: runtime role/identity checks are also required. Further grant/policy/role changes require separate authorization.
 
 ## Offline verification
 

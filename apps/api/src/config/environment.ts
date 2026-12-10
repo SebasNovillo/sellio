@@ -1,3 +1,5 @@
+import { validateDatabaseConnection } from './database-connection.js';
+
 export function validateEnvironment(environment: Record<string, unknown>) {
   const port = Number(environment.PORT ?? 4000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -14,17 +16,7 @@ export function validateEnvironment(environment: Record<string, unknown>) {
     throw new Error('API_DOCS_ENABLED must be true or false.');
   }
 
-  if (environment.DATABASE_URL !== undefined) {
-    try {
-      if (typeof environment.DATABASE_URL !== 'string') throw new Error();
-      const databaseUrl = new URL(environment.DATABASE_URL);
-      if (!['postgresql:', 'postgres:'].includes(databaseUrl.protocol) || !databaseUrl.hostname) {
-        throw new Error();
-      }
-    } catch {
-      throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL.');
-    }
-  }
+  const databaseUrl = validateDatabaseConnection(environment.DATABASE_URL, 'runtime');
 
-  return { ...environment, PORT: port, NODE_ENV: nodeEnv, API_DOCS_ENABLED: docsEnabled === 'true' };
+  return { ...environment, DATABASE_URL: databaseUrl, PORT: port, NODE_ENV: nodeEnv, API_DOCS_ENABLED: docsEnabled === 'true' };
 }

@@ -8,6 +8,7 @@ export function readEnvironmentFiles(
   filenames: readonly string[],
   keys: readonly string[],
   environment: NodeJS.ProcessEnv,
+  forbiddenKeys: readonly string[] = [],
 ): Record<string, string> {
   const values: Record<string, string> = {};
   for (const filename of filenames) {
@@ -17,6 +18,9 @@ export function readEnvironmentFiles(
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
       throw new Error('Unable to read local environment configuration.');
+    }
+    if (forbiddenKeys.some(key => parsed[key] !== undefined)) {
+      throw new Error('Environment file contains credentials for another connection context.');
     }
     for (const key of keys) {
       if (values[key] === undefined && parsed[key] !== undefined) values[key] = parsed[key];

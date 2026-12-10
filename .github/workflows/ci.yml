@@ -27,3 +27,4 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm --filter @sellio/api test:database
+      - run: pnpm --filter @sellio/api test:auth

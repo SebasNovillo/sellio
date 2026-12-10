@@ -148,6 +148,8 @@ Illustrative endpoints (not yet a finalized API contract):
 
 ## 8. Identity, sessions, and authorization
 
+**Phase 7.1 implementation:** AuthModule and UsersModule now provide global Bearer authentication/explicit-role guards and `/api/auth/me`, `/api/users/me` GET/PATCH contracts under the existing `/api` prefix. Future `/api/v1` commerce examples above remain proposals. The active project key is ES256; asymmetric JWTs use JOSE/JWKS, HS256 uses Auth-server verification, and current-user lookup is required in both cases with a public API key. User.authId uniquely maps provider identity; new profiles are CUSTOMER only, concurrent creation is recovered via the existing unique constraint, and profile updates allow only names. No local status field, staff assignment endpoint or schema/security modification was added. See [ADR-007](../decisions/ADR-007-supabase-auth.md) and the [API contracts/verification limits](../../README.md#backend-authentication-and-profiles).
+
 1. Supabase Auth issues user access tokens after sign-in.
 2. The client presents a valid token to the API over HTTPS.
 3. NestJS validates token signature, issuer, audience, expiry, and key rotation against the configured Supabase project.
@@ -202,7 +204,7 @@ sequenceDiagram
 
 ## 11. Security and privacy
 
-The accepted [database access decision](../decisions/ADR-011-database-access.md) defines a dedicated non-owner runtime role, explicit column permissions and 66 command-specific RLS policies. The approved initial controls were [applied and verified in sellio-dev](../database/live-security-implementation.md) on 2026-11-30 with the role NOLOGIN. NestJS remains the exclusive business-data access layer and must enforce customer authorization; these backend-wide policies do not isolate individual customers. Password provisioning, LOGIN activation, isolated secret deployment and runtime/CLI cutover require separate approval. NestJS still uses its existing postgres identity. See the [security record](../database/database-access-security.md) and [operational runbook](../database/database-access-runbook.md).
+The accepted [database access decision](../decisions/ADR-011-database-access.md) defines a dedicated non-owner runtime role, explicit column permissions and 66 command-specific RLS policies. Initial controls were [applied in sellio-dev](../database/live-security-implementation.md), then credential provisioning/LOGIN and [runtime/CLI cutover](../database/runtime-password-provisioning.md#part-b243-runtime-cutover-implementation) completed. NestJS uses sellio_runtime with fail-closed startup identity/TLS checks; administrative CLI credentials remain isolated. Phase 7.1 retains these controls and enforces authenticated user ownership in NestJS. Backend-wide RLS alone does not isolate customers. Further security/database changes remain separately approved.
 
 - HTTPS, strict input validation, safe output encoding, and appropriate security headers.
 - API rate limits on authentication-adjacent and abuse-prone endpoints.
@@ -280,7 +282,7 @@ Record major choices in `docs/decisions/` with **context, decision, alternatives
 - ADR-004 — Next.js storefront and admin (proposed)
 - ADR-005 — NestJS commerce API (proposed)
 - ADR-006 — PostgreSQL + Prisma (accepted for stack/Part A; migration approval pending)
-- ADR-007 — Supabase Auth (proposed)
+- ADR-007 — Supabase Auth (backend implemented in Phase 7.1)
 - ADR-008 — Stripe payments (proposed)
 - ADR-009 — Single-store initial deployment (accepted in planning)
 - [ADR-010 — Durable CheckoutAttempt](../decisions/ADR-010-checkout-attempt.md) (entity approved; detailed schema proposed)

@@ -17,6 +17,7 @@ async function bootstrap() {
         .setTitle('Sellio API')
         .setDescription('Sellio REST API foundation')
         .setVersion('0.0.0')
+        .addBearerAuth()
         .build();
       SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, options));
     }

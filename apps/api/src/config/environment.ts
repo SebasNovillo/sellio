@@ -1,4 +1,5 @@
 import { validateDatabaseConnection } from './database-connection.js';
+import { validateSupabaseAuth } from './supabase-auth.js';
 
 export function validateEnvironment(environment: Record<string, unknown>) {
   const port = Number(environment.PORT ?? 4000);
@@ -17,6 +18,7 @@ export function validateEnvironment(environment: Record<string, unknown>) {
   }
 
   const databaseUrl = validateDatabaseConnection(environment.DATABASE_URL, 'runtime');
+  const auth = validateSupabaseAuth(environment, databaseUrl);
 
-  return { ...environment, DATABASE_URL: databaseUrl, PORT: port, NODE_ENV: nodeEnv, API_DOCS_ENABLED: docsEnabled === 'true' };
+  return { ...environment, ...auth, DATABASE_URL: databaseUrl, PORT: port, NODE_ENV: nodeEnv, API_DOCS_ENABLED: docsEnabled === 'true' };
 }

@@ -16,6 +16,7 @@ const apiRoot = fileURLToPath(new URL('../', import.meta.url));
 const fixtureRoot = realpathSync(join(apiRoot, '.test-build'));
 const runtimeUrl = 'postgresql://sellio_runtime.project-ref:fixture@aws-0.test.pooler.supabase.com:6543/postgres?sslmode=verify-full&sslrootcert=%2Ffixture%2Fca.crt';
 const migrationUrl = 'postgresql://postgres.project-ref:fixture@aws-0.test.pooler.supabase.com:5432/postgres?sslmode=require&sslaccept=strict&sslcert=%2Ffixture%2Fca.crt';
+const authEnvironment = { SUPABASE_URL: 'https://project-ref.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic-test-key' };
 // Never include the inherited process environment in assertion diffs.
 const environmentFingerprint = () => createHash('sha256')
   .update(JSON.stringify(Object.entries(process.env).sort(([a], [b]) => a.localeCompare(b))))
@@ -57,7 +58,7 @@ test('runtime reads only its own files and never exposes migration files or unkn
     files.write('.env.migrations.local', 'DIRECT_URL=must-not-read\nDATABASE_URL=wrong\n');
     const original = readFileSync(join(files.directory, '.env.local'), 'utf8');
     const before = environmentFingerprint();
-    const options = runtimeConfigurationOptions(files.directory, {});
+    const options = runtimeConfigurationOptions(files.directory, authEnvironment);
     const app = await NestFactory.createApplicationContext({
       module: class ConfigurationHarness {}, imports: [ConfigModule.forRoot(options)],
     }, { logger: false });
@@ -125,7 +126,7 @@ test('connection policies reject owner fallback, credential substitution and TLS
 });
 
 test('runtime applies production defaults and preserves strict TLS URL bytes', async () => {
-  const options = runtimeConfigurationOptions(fixtureRoot, { NODE_ENV: 'production', DATABASE_URL: runtimeUrl });
+  const options = runtimeConfigurationOptions(fixtureRoot, { NODE_ENV: 'production', DATABASE_URL: runtimeUrl, ...authEnvironment });
   assert.equal(options.ignoreEnvFile, true);
   assert.equal(options.ignoreEnvVars, true);
   const factory = options.load?.[0];

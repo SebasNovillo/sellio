@@ -5,7 +5,7 @@ import { readEnvironmentFiles } from './environment-files.js';
 
 const runtimeKeys = [
   'NODE_ENV', 'PORT', 'API_DOCS_ENABLED', 'DATABASE_URL',
-  'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
+  'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
   'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET',
 ] as const;
 

@@ -9,6 +9,7 @@ import { Prisma } from '../dist/generated/prisma/client.js';
 import * as enums from '../dist/generated/prisma/enums.js';
 
 const runtimeUrl = 'postgresql://sellio_runtime.project-ref:fixture@aws-0.test.pooler.supabase.com:6543/postgres?sslmode=verify-full&sslrootcert=%2Ffixture%2Fca.crt';
+const authEnvironment = { SUPABASE_URL: 'https://project-ref.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic-test-key' };
 const identity = {
   database_name: 'postgres', schema_name: 'public', current_role: 'sellio_runtime', session_role: 'sellio_runtime',
   can_login: true, superuser: false, inherit: false, create_db: false, create_role: false,
@@ -30,8 +31,9 @@ test('database configuration rejects invalid URLs without exposing credentials',
   for (const value of [undefined, '', 'https://example.test', 123]) {
     assert.throws(() => validateEnvironment({ DATABASE_URL: value }), /DATABASE_URL requires/);
   }
-  assert.deepEqual(validateEnvironment({ DATABASE_URL: runtimeUrl }), {
+  assert.deepEqual(validateEnvironment({ DATABASE_URL: runtimeUrl, ...authEnvironment }), {
     DATABASE_URL: runtimeUrl,
+    ...authEnvironment,
     PORT: 4000,
     NODE_ENV: 'development',
     API_DOCS_ENABLED: true,

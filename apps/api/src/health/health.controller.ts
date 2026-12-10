@@ -1,9 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { HealthResponse } from '@sellio/types';
+import { Public } from '../auth/auth.decorators.js';
 
 @ApiTags('Health')
 @Controller('health')
+@Public()
 export class HealthController {
   @Get()
   @ApiOkResponse({

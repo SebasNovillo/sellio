@@ -4,7 +4,9 @@
     "rootDir": "test",
     "outDir": ".test-build",
     "declaration": false,
-    "sourceMap": false
+    "sourceMap": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
   },
   "include": ["test/**/*.ts"]
 }
